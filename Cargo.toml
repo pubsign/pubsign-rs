@@ -1,14 +1,18 @@
 [package]
-name = "pubsign"
+name = "pubsign-rs"
 version = "0.2.1"
 edition = "2021"
 license = "Apache-2.0"
+readme = "README.md"
 description = "Official Rust reference checker for Public Sign (_pubsign) v1 (RFC 9421 Ed25519, RFC 9530 Content-Digest)."
 homepage = "https://pubsign.org/"
 documentation = "https://docs.pubsign.org/sdks"
 repository = "https://github.com/pubsign/pubsign-rs"
 keywords = ["pubsign", "rfc9421", "rfc9530", "ed25519", "dnssec"]
 categories = ["cryptography", "web-programming"]
+
+[lib]
+name = "pubsign"
 
 [dependencies]
 base64 = "0.22"
