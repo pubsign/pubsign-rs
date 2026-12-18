@@ -1,6 +1,6 @@
 # `pubsign-rs` (Official Rust SDK)
 
-Pure-Rust reference checker for **Public Sign (`_pubsign`) v1** (IETF `draft-heggie-pubsign-00`, RFC 9421 Ed25519 HTTP Message Signatures, RFC 9530 SHA-256 Content-Digest).
+Pure-Rust reference checker for **Public Sign (`_pubsign`) v1** (IETF `draft-heggie-pubsign-01`, RFC 9421 Ed25519 HTTP Message Signatures, RFC 9530 SHA-256 Content-Digest).
 
 - **Documentation:** [docs.pubsign.org](https://docs.pubsign.org/)
 - **Live Checker & Conformance:** [pubsign.org](https://pubsign.org/)
@@ -12,7 +12,7 @@ Pure-Rust reference checker for **Public Sign (`_pubsign`) v1** (IETF `draft-heg
 
 ```toml
 [dependencies]
-pubsign = { git = "https://github.com/pubsign/pubsign-rs.git" }
+pubsign-rs = { git = "https://github.com/pubsign/pubsign-rs.git" }
 ```
 
 ## Quick Start

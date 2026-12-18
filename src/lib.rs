@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Trooth, LLC
 
 //! Official Rust reference checker for Public Sign (`_pubsign`) v1
-//! (IETF `draft-heggie-pubsign-00`, RFC 9421 Ed25519 HTTP Message Signatures,
+//! (IETF `draft-heggie-pubsign-01`, RFC 9421 Ed25519 HTTP Message Signatures,
 //! RFC 9530 SHA-256 `Content-Digest`).
 
 use base64::engine::general_purpose::{STANDARD as B64_STD, URL_SAFE_NO_PAD as B64_URL};
