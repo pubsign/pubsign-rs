@@ -22,6 +22,7 @@ pub struct DnsRecord {
     pub version: String,
     pub alg: String,
     pub key_b64: String,
+    pub key_thumbprint: Option<String>,
     pub pubkey: [u8; 32],
     pub jwks: String,
 }
@@ -80,6 +81,9 @@ pub fn parse_dns_record(txt: &str, domain: &str, dns_cname: Option<&str>) -> Res
             return Err("origin_mismatch: CNAME delegation forbidden on _pubsign".into());
         }
     }
+    if !txt.bytes().all(|b| (0x20..=0x7E).contains(&b)) {
+        return Err("invalid_dns_record: TXT record contains non-ASCII or control characters".into());
+    }
     if txt.len() > 254 {
         return Err("invalid_dns_record: TXT record exceeds 254 octets".into());
     }
@@ -92,24 +96,44 @@ pub fn parse_dns_record(txt: &str, domain: &str, dns_cname: Option<&str>) -> Res
         let (k, v) = s
             .split_once('=')
             .ok_or_else(|| "invalid_dns_record: malformed tag".to_string())?;
-        parts.insert(k.trim().to_string(), v.trim().to_string());
+        let key = k.trim().to_string();
+        if parts.contains_key(&key) {
+            return Err(format!("invalid_dns_record: duplicate tag {key}"));
+        }
+        parts.insert(key, v.trim().to_string());
     }
     if parts.get("v").map(String::as_str) != Some("pubsign1") {
         return Err("invalid_dns_record: version must be pubsign1".into());
     }
-    if parts.get("alg").map(String::as_str) != Some("ed25519") {
-        return Err("invalid_dns_record: alg must be ed25519".into());
+    let alg = parts.get("alg").map(String::as_str).unwrap_or("");
+    if alg != "ed25519" && alg != "ml-dsa-65" {
+        return Err("invalid_dns_record: unsupported alg".into());
     }
-    let key_b64 = parts
-        .get("k")
-        .ok_or_else(|| "invalid_dns_record: missing k parameter".to_string())?
-        .clone();
-    let raw_key = B64_URL
-        .decode(&key_b64)
-        .map_err(|_| "invalid_dns_record: invalid base64url key".to_string())?;
-    let pubkey: [u8; 32] = raw_key
-        .try_into()
-        .map_err(|_| "invalid_dns_record: k must be 32-byte Ed25519 key".to_string())?;
+    let key_thumbprint = parts.get("kh").cloned();
+    if let Some(ref kh) = key_thumbprint {
+        let raw_kh = B64_URL
+            .decode(kh)
+            .map_err(|_| "invalid_dns_record: invalid base64url kh".to_string())?;
+        if raw_kh.len() != 32 || kh.len() != 43 {
+            return Err("invalid_dns_record: kh must be 43-char base64url SHA-256 thumbprint".into());
+        }
+    }
+    let (key_b64, pubkey) = if let Some(kb) = parts.get("k") {
+        let raw_key = B64_URL
+            .decode(kb)
+            .map_err(|_| "invalid_dns_record: invalid base64url key".to_string())?;
+        let arr: [u8; 32] = raw_key
+            .try_into()
+            .map_err(|_| "invalid_dns_record: k must be 32-byte Ed25519 key".to_string())?;
+        if arr.iter().all(|&b| b == 0) {
+            return Err("invalid_dns_record: all-zero Ed25519 key rejected".into());
+        }
+        (kb.clone(), arr)
+    } else if key_thumbprint.is_some() {
+        (String::new(), [0u8; 32])
+    } else {
+        return Err("invalid_dns_record: missing k or kh parameter".into());
+    };
 
     let jwks = parts
         .get("jwks")
@@ -126,8 +150,9 @@ pub fn parse_dns_record(txt: &str, domain: &str, dns_cname: Option<&str>) -> Res
     }
     Ok(DnsRecord {
         version: "pubsign1".into(),
-        alg: "ed25519".into(),
+        alg: alg.into(),
         key_b64,
+        key_thumbprint,
         pubkey,
         jwks,
     })
